@@ -28,7 +28,7 @@ document.querySelector('.dialog-close').addEventListener('click',()=>dialog.clos
 if(data.error){const msg=document.createElement('p');msg.className='connection-notice';msg.textContent='Konten belum dapat dimuat. Silakan muat ulang halaman.';document.querySelector('main').prepend(msg)}
 
 if(await verifyAdmin()){
- const {initInlineEditor}=await import('./inline-editor.js?v=maroon2');
+ const {initInlineEditor}=await import('./inline-editor.js?v=upload3');
  initInlineEditor({route,refresh:async()=>{data=await getPublicData();render()},getData:()=>data});
 }
 let carouselTimer=setInterval(()=>{const carousel=main.querySelector('.featured-carousel');if(!carousel||!data.settings.featured_carousel||matchMedia('(prefers-reduced-motion: reduce)').matches||carousel.matches(':hover,:focus-within')||document.hidden||dialog.open)return;const card=carousel.querySelector('.case-card');if(!card)return;const step=card.getBoundingClientRect().width+20;carousel.scrollTo({left:carousel.scrollLeft+carousel.clientWidth>=carousel.scrollWidth-3?0:carousel.scrollLeft+step,behavior:'smooth'})},Math.max(1000,data.settings.carousel_interval_ms||2000));

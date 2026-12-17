@@ -1,3 +1,4 @@
+import {mountQuickUpload} from './quick-upload.js?v=upload3';
 import {parseFormValues} from './validation.js';
 import {escapeHtml as e,verifyAdmin,read,patch,upsert,uploadAsset,slug} from './data.js';
 const input=(key,label,type='text',options)=>({key,label,type,options});
@@ -34,7 +35,7 @@ export function initInlineEditor({route,refresh,getData}){
  const title=t=>labels[t]||t;
  const finish=async()=>{dirty=false;dialog.close();document.querySelector("#case-dialog")?.close();await refresh();renderTools()};
  function renderTools(){tools.hidden=!enabled;tools.style.display=enabled?'flex':'none';if(!enabled)return;const r=route();
-  tools.innerHTML=(r==='home'?btn('Edit profil & foto','single','profiles')+btn('Edit featured','list','clinical_cases')+btn('Edit kategori','list','dental_categories'):r==='cases'?btn('Tambah kasus','new','clinical_cases')+btn('Kelola kasus','list','clinical_cases')+btn('Kelola kategori','list','dental_categories'):btn('Tambah bagian CV','new','cv_sections')+btn('Edit isi CV','list','cv_sections')+btn('Edit PDF CV','single','site_settings'))+btn('Header, footer & branding','single','site_settings')+btn('Kontak','single','profiles')+'<a class="edit-shortcut" href="admin.html">CMS lengkap</a>';
+  tools.innerHTML=(r==='home'?btn('Edit profil & foto','single','profiles')+btn('Quick upload','upload','clinical_cases')+btn('Edit featured','list','clinical_cases')+btn('Edit kategori','list','dental_categories'):r==='cases'?btn('Quick upload','upload','clinical_cases')+btn('Tambah kasus manual','new','clinical_cases')+btn('Kelola kasus','list','clinical_cases')+btn('Kelola kategori','list','dental_categories'):btn('Tambah bagian CV','new','cv_sections')+btn('Edit isi CV','list','cv_sections')+btn('Edit PDF CV','single','site_settings'))+btn('Header, footer & branding','single','site_settings')+btn('Kontak','single','profiles')+'<a class="edit-shortcut" href="admin.html">CMS lengkap</a>';
   for(const node of document.querySelectorAll('.case-edit-inline'))node.remove();
   
  }
@@ -62,7 +63,12 @@ export function initInlineEditor({route,refresh,getData}){
  dialog.addEventListener('input',()=>dirty=true);dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});
  window.addEventListener('beforeunload',ev=>{if(dirty||busy){ev.preventDefault();ev.returnValue=''}});
  document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-edit-act]');if(!b||!enabled||busy)return;ev.preventDefault();ev.stopPropagation();const {editAct:a,table:t,id,parent}=b.dataset;if(a==='close'){close();return}
-  try{if(dirty&&!confirm('Batalkan perubahan belum tersimpan?'))return;b.disabled=true;await readAll();if(a==='single'){const x=list(t)[0];if(!x)throw Error('Data belum tersedia.');edit(t,x.id)}else if(a==='list')showList(t,parent);else if(a==='new')edit(t,'',parent);else if(a==='edit')edit(t,id,parent);else if(a==='trash'){if(!confirm('Pindahkan kasus ke trash?'))return;await patch('clinical_cases',id,{status:'trash'});await finish()}}
+  try{if(dirty&&!confirm('Batalkan perubahan belum tersimpan?'))return;b.disabled=true;await readAll();if(a==='upload'){
+   show('<div class="qu-mount"></div>');
+   const category=route()==='cases'?decodeURIComponent(location.hash.split('/')[1]||''):'';
+   const controller=mountQuickUpload(dialog.querySelector('.qu-mount'),{categories:list('dental_categories'),category:list('dental_categories').some(x=>x.id===category)?category:'',onBusy:v=>busy=v,onDirty:v=>dirty=v!==false,onCancel:()=>{dirty=false;dialog.close()},onComplete:async()=>{await finish()}});
+   dialog.addEventListener('close',controller.cleanup,{once:true});
+  }else if(a==='single'){const x=list(t)[0];if(!x)throw Error('Data belum tersedia.');edit(t,x.id)}else if(a==='list')showList(t,parent);else if(a==='new')edit(t,'',parent);else if(a==='edit')edit(t,id,parent);else if(a==='trash'){if(!confirm('Pindahkan kasus ke trash?'))return;await patch('clinical_cases',id,{status:'trash'});await finish()}}
   catch(error){alert(error.message)}finally{b.disabled=false}
  });
  renderTools();
